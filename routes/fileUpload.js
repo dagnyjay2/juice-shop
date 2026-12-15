@@ -11,6 +11,7 @@ const vm = require('vm')
 const fs = require('fs')
 const unzipper = require('unzipper')
 const path = require('path')
+const { uploadProductImage } = require('./s3Upload')
 
 function matchesSystemIniFile (text) {
   const match = text.match(/(; for 16-bit app support|drivers|mci|driver32|386enh|keyboard|boot|display)/gi)
@@ -71,7 +72,13 @@ function checkFileType ({ file }, res, next) {
   utils.solveIf(challenges.uploadTypeChallenge, () => {
     return !(fileType === 'pdf' || fileType === 'xml' || fileType === 'zip')
   })
-  next()
+  if (file.buffer && ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(fileType)) {
+    uploadProductImage(file.buffer, file.originalname)
+      .then(() => next())
+      .catch(next)
+  } else {
+    next()
+  }
 }
 
 function handleXmlUpload ({ file }, res, next) {
